@@ -163,7 +163,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
     setPlayers(updatedPlayers);
 
-    const gameQuestions = getRandomQuestions(category, players.length * totalRounds);
+    const gameQuestions = getRandomQuestions(category, players.length);
     setQuestions(gameQuestions);
 
     setCurrentPlayerIndex(0);
@@ -326,7 +326,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
     setPlayers(updatedPlayers);
 
-    const gameQuestions = getRandomQuestions(category, players.length * totalRounds);
+    const gameQuestions = getRandomQuestions(category, players.length);
     setQuestions(gameQuestions);
 
     setCurrentPlayerIndex(0);

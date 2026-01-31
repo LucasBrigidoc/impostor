@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import Animated, { FadeIn, FadeInUp, SlideInRight, SlideOutLeft } from "react-native-reanimated";
+import Animated, { FadeIn, SlideInRight, SlideOutLeft } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { ThemedText } from "@/components/ThemedText";
@@ -25,18 +25,14 @@ export default function QuestionRoundScreen() {
     questions,
     currentQuestionIndex,
     setCurrentQuestionIndex,
-    currentRound,
-    totalRounds,
   } = useGame();
 
   const [showPassScreen, setShowPassScreen] = useState(true);
 
-  const questionsPerRound = players.length;
-  const roundStartIndex = (currentRound - 1) * questionsPerRound;
-  const currentQuestionInRound = currentQuestionIndex - roundStartIndex;
-  const isLastQuestion = currentQuestionInRound === questionsPerRound - 1;
+  const totalQuestions = players.length;
+  const isLastQuestion = currentQuestionIndex === totalQuestions - 1;
 
-  const currentOrderIndex = playerOrder[currentQuestionInRound % players.length];
+  const currentOrderIndex = playerOrder[currentQuestionIndex % players.length];
   const currentPlayer = players[currentOrderIndex];
   const currentQuestion = questions[currentQuestionIndex];
 
@@ -47,17 +43,18 @@ export default function QuestionRoundScreen() {
 
   const handleNext = () => {
     if (isLastQuestion) {
-      if (currentRound < totalRounds) {
-        setCurrentQuestionIndex(currentQuestionIndex + 1);
-        setShowPassScreen(true);
-      } else {
-        navigation.replace("VotingRound");
-      }
+      navigation.replace("VotingRound");
     } else {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
       setShowPassScreen(true);
     }
   };
+
+  useEffect(() => {
+    if (!currentPlayer || !currentQuestion) {
+      navigation.replace("VotingRound");
+    }
+  }, [currentPlayer, currentQuestion, navigation]);
 
   if (!currentPlayer || !currentQuestion) {
     return null;
@@ -83,7 +80,7 @@ export default function QuestionRoundScreen() {
           </ThemedText>
           <ThemedText style={styles.playerName}>{currentPlayer.name}</ThemedText>
           <ThemedText type="small" style={styles.roundInfo}>
-            Rodada {currentRound} de {totalRounds}
+            Pergunta {currentQuestionIndex + 1} de {totalQuestions}
           </ThemedText>
           <GameButton
             variant="primary"
@@ -106,7 +103,7 @@ export default function QuestionRoundScreen() {
             </ThemedText>
             <View style={styles.progressBadge}>
               <ThemedText type="small" style={styles.progressText}>
-                {currentQuestionInRound + 1}/{questionsPerRound}
+                {currentQuestionIndex + 1}/{totalQuestions}
               </ThemedText>
             </View>
           </View>
@@ -121,9 +118,7 @@ export default function QuestionRoundScreen() {
 
           <View style={styles.buttonContainer}>
             <GameButton variant="primary" size="large" onPress={handleNext}>
-              {isLastQuestion && currentRound >= totalRounds
-                ? "Ir para Votação"
-                : "Próximo"}
+              {isLastQuestion ? "Ir para Votação" : "Próximo"}
             </GameButton>
           </View>
         </Animated.View>
