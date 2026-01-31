@@ -1,0 +1,241 @@
+Você é um engenheiro de software e game designer.
+Crie um aplicativo mobile-first chamado "IMPOSTOR".
+
+TIPO DE JOGO
+- Party game social
+- Offline
+- Jogável em APENAS UM celular
+- O celular é passado de mão em mão
+- Não existe sala, login, internet ou múltiplos dispositivos
+
+OBJETIVO DO JOGO
+Descobrir quem é o impostor (ou impostores) que não sabe a palavra secreta,
+sem revelar demais a palavra durante as respostas.
+
+━━━━━━━━━━━━━━━━━━━━
+1. ESTRUTURA GERAL DO APP
+━━━━━━━━━━━━━━━━━━━━
+
+O app deve ser baseado em ESTADOS DE JOGO.
+Nunca permitir que um jogador veja informações de outro fora da sua vez.
+
+Estados possíveis:
+- home
+- choose_category
+- choose_mode
+- add_players
+- assign_roles
+- reveal_role
+- question_round
+- voting_round
+- reveal_results
+- impostor_final_guess
+- round_summary
+
+A transição entre estados deve ser automática e controlada pelo app.
+
+━━━━━━━━━━━━━━━━━━━━
+2. TELAS DO APP (COMPORTAMENTO DETALHADO)
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: HOME
+- Logo "IMPOSTOR"
+- Botão grande "Começar Jogo"
+- Botão secundário "Ranking"
+- Botão secundário "Configurações"
+
+Ação:
+- "Começar Jogo" → choose_category
+
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: ESCOLHER CATEGORIA
+- Lista de categorias em cards:
+  - Geral
+  - Filmes & Séries
+  - Lugares
+  - Profissões
+  - Comidas
+  - Adulto (18+)
+- Apenas uma pode ser selecionada
+
+Ação:
+- Botão "Continuar" → choose_mode
+
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: ESCOLHER MODO
+- Modo Clássico (1 impostor)
+- Modo Múltiplos Impostores
+- Texto explicativo curto abaixo de cada modo
+
+Regras:
+- Modo múltiplos impostores:
+  - 4–6 jogadores → 1 impostor
+  - 7–9 jogadores → 2 impostores
+  - 10+ jogadores → 3 impostores
+
+Ação:
+- "Continuar" → add_players
+
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: ADICIONAR JOGADORES
+- Campo de texto para nome
+- Botão "Adicionar"
+- Lista dos jogadores adicionados
+- Botão "Iniciar Partida" (ativo apenas se >= 4 jogadores)
+
+Regras:
+- Nomes não podem ser vazios
+- Nomes duplicados devem ser bloqueados
+
+Ação:
+- "Iniciar Partida" → assign_roles
+
+━━━━━━━━━━━━━━━━━━━━
+3. LÓGICA DE SORTEIO
+━━━━━━━━━━━━━━━━━━━━
+
+No estado assign_roles, o app deve:
+
+1. Sortear UMA palavra baseada na categoria escolhida
+2. Sortear a ordem dos jogadores (array embaralhado)
+3. Sortear impostor(es) de forma aleatória
+4. Resetar votos e pontuação da rodada
+
+Nenhum jogador vê essa tela diretamente.
+
+━━━━━━━━━━━━━━━━━━━━
+4. REVELAÇÃO DE PAPEL (PASSA O CELULAR)
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: reveal_role
+
+Para cada jogador, seguindo a ordem sorteada:
+
+- Mostrar texto grande:
+  "Passe o celular para [Nome do Jogador]"
+
+Ao tocar na tela:
+- Se jogador NORMAL:
+  - Mostrar a PALAVRA em destaque
+  - Texto: "Não revele a palavra"
+- Se jogador IMPOSTOR:
+  - Mostrar texto grande: "VOCÊ É O IMPOSTOR"
+
+Botão:
+- "Entendi" → passa para o próximo jogador
+
+Após o último jogador:
+- Avançar automaticamente para question_round
+
+━━━━━━━━━━━━━━━━━━━━
+5. RODADA DE PERGUNTAS
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: question_round
+
+O app deve:
+- Controlar de quem é a vez
+- Mostrar pergunta aleatória relacionada à palavra
+- Nunca mostrar a palavra nessa tela
+
+Estrutura da tela:
+- Topo: "Agora é a vez de [Nome]"
+- Card central com a pergunta
+- Botão "Próximo"
+
+Regras:
+- Cada jogador responde UMA pergunta por rodada
+- Número de rodadas pode ser fixo (ex: 2)
+- Ordem segue o array sorteado
+
+Após todas as perguntas:
+- Avançar para voting_round
+
+━━━━━━━━━━━━━━━━━━━━
+6. RODADA DE VOTAÇÃO (UM POR VEZ)
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: voting_round
+
+Para cada jogador:
+
+1. Mostrar:
+   "Passe o celular para [Nome] votar"
+2. Mostrar lista de jogadores (exceto o próprio)
+3. Jogador seleciona UM nome
+4. Confirmar voto
+5. Voto é armazenado em segredo
+
+Regras:
+- Ninguém vê votos anteriores
+- Não pode pular voto
+
+Após último voto:
+- Avançar para reveal_results
+
+━━━━━━━━━━━━━━━━━━━━
+7. RESULTADO DA VOTAÇÃO
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: reveal_results
+
+O app deve:
+- Contar votos
+- Identificar jogador(es) mais votados
+- Revelar impostor(es)
+- Mostrar animação de revelação
+
+Regras:
+- Empate → todos os empatados são considerados acusados
+
+Se pelo menos um impostor for descoberto:
+- Avançar para impostor_final_guess
+
+Se nenhum impostor for descoberto:
+- Pular para round_summary
+
+━━━━━━━━━━━━━━━━━━━━
+8. ÚLTIMA CHANCE DO IMPOSTOR
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: impostor_final_guess
+
+Regras:
+- Apenas UM impostor escolhido aleatoriamente joga
+- Mostrar 5 opções de palavras (1 correta)
+- Impostor escolhe uma
+
+Resultado:
+- Se acertar → bônus
+- Se errar → penalidade
+
+━━━━━━━━━━━━━━━━━━━━
+9. PONTUAÇÃO
+━━━━━━━━━━━━━━━━━━━━
+
+Jogador normal:
+- +2 pontos por voto correto
+- +1 ponto se impostor errar palavra
+
+Impostor:
+- +5 pontos se não for descoberto
+- +3 pontos se for descoberto mas acertar palavra
+- 0 pontos se for descoberto e errar
+
+━━━━━━━━━━━━━━━━━━━━
+10. RESUMO DA RODADA
+━━━━━━━━━━━━━━━━━━━━
+
+TELA: round_summary
+
+Mostrar:
+- Pontuação individual da rodada
+- Pontuação total
+- Ranking parcial
+
+Botões:
+- "Próxima Rodada" (mantém jogadores)
+- "Encerrar Jogo" (volta para Home)
