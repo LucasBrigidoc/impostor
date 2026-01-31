@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { StyleSheet, View, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,17 +27,29 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, "RevealResul
 export default function RevealResultsScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
-  const { players } = useGame();
+  const {
+    players,
+    calculateVoteResults,
+    mostVotedPlayers,
+    impostorsDiscovered,
+  } = useGame();
   const [phase, setPhase] = useState<"revealing" | "results">("revealing");
-  const [voteCounts, setVoteCounts] = useState<Record<string, number>>({});
-  const [mostVoted, setMostVoted] = useState<typeof players>([]);
-  const [impostorsDiscovered, setImpostorsDiscovered] = useState(false);
 
   const pulseScale = useSharedValue(1);
 
   const pulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulseScale.value }],
   }));
+
+  const voteCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    players.forEach((p) => {
+      if (p.vote) {
+        counts[p.vote] = (counts[p.vote] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [players]);
 
   useEffect(() => {
     pulseScale.value = withRepeat(
@@ -50,20 +62,7 @@ export default function RevealResultsScreen() {
     );
 
     const timer = setTimeout(() => {
-      const counts: Record<string, number> = {};
-      players.forEach((p) => {
-        if (p.vote) {
-          counts[p.vote] = (counts[p.vote] || 0) + 1;
-        }
-      });
-      setVoteCounts(counts);
-
-      const maxVotes = Math.max(...Object.values(counts), 0);
-      const mostVotedPlayers = players.filter((p) => counts[p.id] === maxVotes);
-      setMostVoted(mostVotedPlayers);
-
-      const discovered = mostVotedPlayers.some((p) => p.isImpostor);
-      setImpostorsDiscovered(discovered);
+      const discovered = calculateVoteResults();
 
       if (discovered) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -75,7 +74,7 @@ export default function RevealResultsScreen() {
     }, 2000);
 
     return () => clearTimeout(timer);
-  }, [players]);
+  }, []);
 
   const handleContinue = () => {
     if (impostorsDiscovered) {
@@ -90,7 +89,7 @@ export default function RevealResultsScreen() {
   return (
     <LinearGradient
       colors={
-        impostorsDiscovered
+        phase === "results" && impostorsDiscovered
           ? ["#2A3A1F", GameColors.background, GameColors.background]
           : ["#3A1A1F", GameColors.background, GameColors.background]
       }
@@ -157,9 +156,9 @@ export default function RevealResultsScreen() {
               style={styles.votedContainer}
             >
               <ThemedText type="body" style={styles.votedLabel}>
-                Mais votado{mostVoted.length > 1 ? "s" : ""}:
+                Mais votado{mostVotedPlayers.length > 1 ? "s" : ""}:
               </ThemedText>
-              {mostVoted.map((p) => (
+              {mostVotedPlayers.map((p) => (
                 <View
                   key={p.id}
                   style={[
@@ -171,7 +170,7 @@ export default function RevealResultsScreen() {
                     {p.name}
                   </ThemedText>
                   <ThemedText type="small" style={styles.voteCount}>
-                    {voteCounts[p.id]} voto{voteCounts[p.id] !== 1 ? "s" : ""}
+                    {voteCounts[p.id] || 0} voto{(voteCounts[p.id] || 0) !== 1 ? "s" : ""}
                   </ThemedText>
                   {p.isImpostor ? (
                     <View style={styles.impostorBadge}>

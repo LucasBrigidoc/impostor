@@ -59,8 +59,10 @@ interface GameContextType {
   setRoleRevealed: (revealed: boolean) => void;
   startGame: () => void;
   submitVote: (voterId: string, votedId: string) => void;
+  calculateVoteResults: () => boolean;
   mostVotedPlayers: Player[];
   impostorsDiscovered: boolean;
+  setImpostorsDiscovered: (discovered: boolean) => void;
   wordOptions: string[];
   selectedWordOption: string | null;
   setSelectedWordOption: (word: string | null) => void;
@@ -187,7 +189,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const calculateVoteResults = useCallback(() => {
+  const calculateVoteResults = useCallback((): boolean => {
     const voteCounts: Record<string, number> = {};
     players.forEach((p) => {
       if (p.vote) {
@@ -208,8 +210,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
     setPlayers(updatedPlayers);
 
-    if (discovered && secretWord) {
-      const options = getWordOptions(category!, secretWord);
+    if (discovered && secretWord && category) {
+      const options = getWordOptions(category, secretWord);
       setWordOptions(options);
     }
 
@@ -372,8 +374,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setRoleRevealed,
     startGame,
     submitVote,
+    calculateVoteResults,
     mostVotedPlayers,
     impostorsDiscovered,
+    setImpostorsDiscovered,
     wordOptions,
     selectedWordOption,
     setSelectedWordOption,

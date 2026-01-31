@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { StyleSheet, View, FlatList, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
@@ -20,13 +20,25 @@ export default function RoundSummaryScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation<NavigationProp>();
-  const { players, secretWord, nextRound, endGame, calculateScores, impostorsDiscovered, selectedWordOption } = useGame();
+  const {
+    players,
+    secretWord,
+    nextRound,
+    endGame,
+    calculateScores,
+    impostorsDiscovered,
+  } = useGame();
+  
+  const hasCalculatedScores = useRef(false);
 
   useEffect(() => {
-    if (!impostorsDiscovered) {
-      calculateScores();
+    if (!hasCalculatedScores.current) {
+      if (!impostorsDiscovered) {
+        calculateScores();
+      }
+      hasCalculatedScores.current = true;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, []);
 
   const sortedPlayers = [...players].sort((a, b) => b.totalScore - a.totalScore);

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { StyleSheet, View, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -12,7 +12,6 @@ import { VoteOption } from "@/components/VoteOption";
 import { GameButton } from "@/components/GameButton";
 import { GameColors, Spacing, BorderRadius } from "@/constants/theme";
 import { useGame } from "@/context/GameContext";
-import { getWordOptions } from "@/data/gameData";
 import { RootStackParamList } from "@/navigation/RootStackNavigator";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, "ImpostorFinalGuess">;
@@ -22,8 +21,8 @@ export default function ImpostorFinalGuessScreen() {
   const navigation = useNavigation<NavigationProp>();
   const {
     players,
-    category,
     secretWord,
+    wordOptions,
     selectedWordOption,
     setSelectedWordOption,
     calculateScores,
@@ -33,12 +32,8 @@ export default function ImpostorFinalGuessScreen() {
   const [isCorrect, setIsCorrect] = useState(false);
 
   const impostors = players.filter((p) => p.isImpostor);
-  const selectedImpostor = impostors[Math.floor(Math.random() * impostors.length)];
-
-  const wordOptions = useMemo(() => {
-    if (!category || !secretWord) return [];
-    return getWordOptions(category, secretWord);
-  }, [category, secretWord]);
+  const selectedImpostorRef = useRef(impostors[Math.floor(Math.random() * impostors.length)]);
+  const selectedImpostor = selectedImpostorRef.current;
 
   const handleConfirmGuess = () => {
     if (!selectedWordOption) return;
@@ -61,6 +56,7 @@ export default function ImpostorFinalGuessScreen() {
   };
 
   if (!selectedImpostor) {
+    navigation.replace("RoundSummary");
     return null;
   }
 
@@ -126,7 +122,7 @@ export default function ImpostorFinalGuessScreen() {
             >
               <ThemedText
                 style={[
-                  styles.resultEmoji,
+                  styles.resultIcon,
                   { color: isCorrect ? GameColors.success : GameColors.primary },
                 ]}
               >
@@ -220,7 +216,7 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     marginBottom: Spacing.xl,
   },
-  resultEmoji: {
+  resultIcon: {
     fontSize: 48,
     fontWeight: "800",
   },
